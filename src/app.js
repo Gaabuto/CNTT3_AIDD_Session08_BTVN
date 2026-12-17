@@ -1,5 +1,7 @@
 import express from 'express';
-import { today, maxDate } from './bookingWindow.js';
+import { today, maxDate, checkDate } from './bookingWindow.js';
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export function createApp({ db, staticDir, tz = 'Asia/Ho_Chi_Minh', now = () => new Date() }) {
   const app = express();
@@ -19,15 +21,50 @@ export function createApp({ db, staticDir, tz = 'Asia/Ho_Chi_Minh', now = () => 
     res.json(listBookings(db));
   });
 
+  // Tạo đặt phòng: máy chủ luôn kiểm cửa sổ 14 ngày, bất kể giao diện đã chặn hay chưa.
+  app.post('/api/bookings', (req, res) => {
+    const { roomId, booker, date, startTime, endTime } = req.body ?? {};
+    const room = db.prepare('SELECT id FROM rooms WHERE id = ?').get(Number(roomId));
+    if (!room) return res.status(400).json({ error: 'Phòng không tồn tại.' });
+    if (typeof booker !== 'string' || !booker.trim()) return res.status(400).json({ error: 'Cần nhập tên người đặt.' });
+    const timeErr = checkTimes(startTime, endTime);
+    if (timeErr) return res.status(400).json({ error: timeErr });
+
+    const check = checkDate(date, todayNow());
+    if (!check.ok) return res.status(422).json({ error: check.message, maxDate: check.maxDate });
+
+    const r = db.prepare(
+      'INSERT INTO bookings (room_id, booker, date, start_time, end_time) VALUES (?, ?, ?, ?, ?)'
+    ).run(room.id, booker.trim(), date, startTime, endTime);
+    res.status(201).json(getBooking(db, r.lastInsertRowid));
+  });
+
+  app.use('/api', (req, res) => res.status(404).json({ error: 'Không có API này.' }));
+  app.use((err, req, res, next) => {
+    if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Dữ liệu gửi lên không phải JSON hợp lệ.' });
+    console.error(err);
+    res.status(500).json({ error: 'Lỗi máy chủ.' });
+  });
+
   if (staticDir) app.use(express.static(staticDir));
   return app;
 }
 
+function checkTimes(start, end) {
+  if (!TIME.test(start ?? '') || !TIME.test(end ?? '')) return 'Giờ phải có dạng HH:MM.';
+  if (start >= end) return 'Giờ kết thúc phải sau giờ bắt đầu.';
+  return null;
+}
+
+const SELECT = `
+  SELECT b.id, b.room_id AS roomId, r.name AS roomName, b.booker, b.date,
+         b.start_time AS startTime, b.end_time AS endTime
+  FROM bookings b JOIN rooms r ON r.id = b.room_id`;
+
 export function listBookings(db) {
-  return db.prepare(`
-    SELECT b.id, b.room_id AS roomId, r.name AS roomName, b.booker, b.date,
-           b.start_time AS startTime, b.end_time AS endTime
-    FROM bookings b JOIN rooms r ON r.id = b.room_id
-    ORDER BY b.date, b.start_time
-  `).all();
+  return db.prepare(`${SELECT} ORDER BY b.date, b.start_time`).all();
+}
+
+function getBooking(db, id) {
+  return db.prepare(`${SELECT} WHERE b.id = ?`).get(id);
 }
