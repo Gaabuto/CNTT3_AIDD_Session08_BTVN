@@ -39,6 +39,28 @@ export function createApp({ db, staticDir, tz = 'Asia/Ho_Chi_Minh', now = () => 
     res.status(201).json(getBooking(db, r.lastInsertRowid));
   });
 
+  // Sửa lịch. Chỉ đổi giờ (giữ ngày) thì không kiểm lại cửa sổ; đổi ngày thì kiểm ngày mới.
+  app.patch('/api/bookings/:id', (req, res) => {
+    const cur = getBooking(db, Number(req.params.id));
+    if (!cur) return res.status(404).json({ error: 'Không tìm thấy lịch.' });
+    const body = req.body ?? {};
+    const date = body.date ?? cur.date;
+    const startTime = body.startTime ?? cur.startTime;
+    const endTime = body.endTime ?? cur.endTime;
+
+    const timeErr = checkTimes(startTime, endTime);
+    if (timeErr) return res.status(400).json({ error: timeErr });
+
+    if (date !== cur.date) {
+      const check = checkDate(date, todayNow());
+      if (!check.ok) return res.status(422).json({ error: check.message, maxDate: check.maxDate });
+    }
+
+    db.prepare('UPDATE bookings SET date = ?, start_time = ?, end_time = ? WHERE id = ?')
+      .run(date, startTime, endTime, cur.id);
+    res.json(getBooking(db, cur.id));
+  });
+
   app.use('/api', (req, res) => res.status(404).json({ error: 'Không có API này.' }));
   app.use((err, req, res, next) => {
     if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Dữ liệu gửi lên không phải JSON hợp lệ.' });
