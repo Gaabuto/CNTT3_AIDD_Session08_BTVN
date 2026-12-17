@@ -8,6 +8,8 @@ export function createApp({ db, staticDir, tz = 'Asia/Ho_Chi_Minh', now = () => 
   app.use(express.json());
   const todayNow = () => today(tz, now());
 
+  app.get('/api/health', (req, res) => res.json({ ok: true }));
+
   app.get('/api/booking-window', (req, res) => {
     const t = todayNow();
     res.json({ today: t, maxDate: maxDate(t), tz });

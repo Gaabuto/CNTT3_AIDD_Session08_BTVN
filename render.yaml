@@ -1,0 +1,14 @@
+# Render Blueprint (tùy chọn). Có thể tạo dịch vụ bằng tay như docs/deploy.md thay vì dùng file này.
+services:
+  - type: web
+    name: room-booking
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_TZ
+        value: Asia/Ho_Chi_Minh
+      - key: NODE_VERSION
+        value: "22"

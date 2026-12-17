@@ -5,10 +5,13 @@
   "description": "Đặt phòng họp với giới hạn đặt trước 14 ngày",
   "type": "module",
   "main": "src/server.js",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
+    "build": "node scripts/build.js",
     "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
+    "dev": "npm run build && node --watch src/server.js",
     "test": "node --test --test-concurrency=1 test/"
   },
   "dependencies": {
