@@ -1,8 +1,15 @@
 import express from 'express';
+import { today, maxDate } from './bookingWindow.js';
 
-export function createApp({ db, staticDir }) {
+export function createApp({ db, staticDir, tz = 'Asia/Ho_Chi_Minh', now = () => new Date() }) {
   const app = express();
   app.use(express.json());
+  const todayNow = () => today(tz, now());
+
+  app.get('/api/booking-window', (req, res) => {
+    const t = todayNow();
+    res.json({ today: t, maxDate: maxDate(t), tz });
+  });
 
   app.get('/api/rooms', (req, res) => {
     res.json(db.prepare('SELECT id, name FROM rooms ORDER BY id').all());
