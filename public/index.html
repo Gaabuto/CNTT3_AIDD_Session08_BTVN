@@ -1,1 +1,72 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><title>Đặt phòng</title><body><h1>Đặt phòng họp</h1><p>Đang dựng.</p></body></html>
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đặt phòng họp</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Đặt phòng họp</h1>
+      <p id="window-info" class="muted">Đang tải…</p>
+    </header>
+
+    <aside class="notice">
+      <strong>Bản thử 0.1.</strong> Dữ liệu chỉ để thử: có thể quay về dữ liệu mẫu bất cứ lúc nào
+      (khi máy chủ ngủ, khởi động lại hoặc cập nhật). Lần mở đầu sau một lúc không ai dùng có thể chờ khoảng một phút.
+    </aside>
+
+    <section class="card">
+      <h2>Đặt mới</h2>
+      <form id="book-form" novalidate>
+        <label>Phòng <select name="roomId" id="room" required></select></label>
+        <label>Người đặt <input name="booker" required maxlength="60" placeholder="Tên của bạn"></label>
+        <label>Ngày <input type="date" name="date" id="date" required></label>
+        <div class="row">
+          <label>Từ <input type="time" name="startTime" value="09:00" required></label>
+          <label>Đến <input type="time" name="endTime" value="10:00" required></label>
+        </div>
+        <label class="check">
+          <input type="checkbox" id="no-ui-limit">
+          Tắt chặn ở giao diện (để kiểm máy chủ tự từ chối)
+        </label>
+        <button type="submit">Đặt phòng</button>
+        <p id="form-msg" class="msg" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Lịch đã đặt</h2>
+      <ul id="list" class="list"></ul>
+    </section>
+  </main>
+
+  <template id="item-tpl">
+    <li>
+      <div class="item-head">
+        <div>
+          <strong class="when"></strong>
+          <div class="who muted"></div>
+        </div>
+        <button type="button" class="link edit-btn">Sửa</button>
+      </div>
+      <form class="edit" hidden>
+        <label>Ngày <input type="date" name="date" required></label>
+        <div class="row">
+          <label>Từ <input type="time" name="startTime" required></label>
+          <label>Đến <input type="time" name="endTime" required></label>
+        </div>
+        <div class="row">
+          <button type="submit">Lưu</button>
+          <button type="button" class="secondary cancel">Hủy</button>
+        </div>
+        <p class="msg" role="status" aria-live="polite"></p>
+      </form>
+    </li>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
